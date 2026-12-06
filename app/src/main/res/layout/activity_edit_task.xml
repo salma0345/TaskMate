@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/tm_background"
+    android:fillViewport="true"
+    tools:context=".EditTaskActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_header"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="TaskMate  /  Modification"
+                android:textColor="#EBE5FF"
+                android:textSize="13sp"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Modifier la tâche"
+                android:textColor="#FFFFFF"
+                android:textSize="28sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Adaptez vos objectifs à votre rythme."
+                android:textColor="#EBE5FF"
+                android:textSize="13sp"/>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:backgroundTint="@color/tm_secondary"
+                android:padding="16dp"
+                android:text="ⓘ  Vous modifiez une tâche existante."
+                android:textColor="@color/tm_primary"
+                android:textSize="13sp"
+                android:layout_marginBottom="22dp"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Informations générales"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:textColor="@color/tm_text"
+                android:layout_marginBottom="16dp"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Titre de la tâche *"
+                android:textColor="@color/tm_text"
+                android:textStyle="bold"
+                android:textSize="14sp"/>
+
+            <EditText
+                android:id="@+id/edtEditTitle"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_input"
+                android:hint="Titre de la tâche"
+                android:inputType="textCapSentences"
+                android:textColor="@color/tm_text"
+                android:textColorHint="@color/tm_text_secondary"
+                android:textSize="14sp"
+                tools:text="Réviser le cours NoSQL"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Description"
+                android:textColor="@color/tm_text"
+                android:textStyle="bold"
+                android:textSize="14sp"/>
+
+            <EditText
+                android:id="@+id/edtEditDescription"
+                android:layout_width="match_parent"
+                android:layout_height="100dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_input"
+                android:hint="Modifier la description..."
+                android:inputType="textCapSentences|textMultiLine"
+                android:gravity="top"
+                android:textColor="@color/tm_text"
+                android:textColorHint="@color/tm_text_secondary"
+                android:textSize="14sp"
+                tools:text="Réviser le chapitre 2 et préparer les exercices."/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Matière"
+                android:textColor="@color/tm_text"
+                android:textStyle="bold"
+                android:textSize="14sp"/>
+
+            <Spinner
+                android:id="@+id/spinnerEditSubject"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="24dp"
+                android:backgroundTint="@color/tm_primary"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Planification"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:textColor="@color/tm_text"
+                android:layout_marginBottom="14dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Date limite"
+                        android:textStyle="bold"
+                        android:textColor="@color/tm_text"/>
+
+                    <Button
+                        android:id="@+id/btnEditDate"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Modifier la date"
+                        android:textAllCaps="false"
+                        android:textSize="12sp"
+                        android:textColor="@color/tm_primary"
+                        android:backgroundTint="@color/tm_secondary"
+                        tools:text="10/12/2026"/>
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Heure"
+                        android:textStyle="bold"
+                        android:textColor="@color/tm_text"/>
+
+                    <Button
+                        android:id="@+id/btnEditTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Modifier l'heure"
+                        android:textAllCaps="false"
+                        android:textSize="12sp"
+                        android:textColor="@color/tm_primary"
+                        android:backgroundTint="@color/tm_secondary"
+                        tools:text="18:00"/>
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="Niveau de priorité"
+                android:textStyle="bold"
+                android:textSize="19sp"
+                android:textColor="@color/tm_text"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp"
+                android:text="Ajustez la priorité selon vos besoins."
+                android:textColor="@color/tm_text_secondary"
+                android:textSize="13sp"/>
+
+            <RadioGroup
+                android:id="@+id/radioGroupEditPriority"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:checkedButton="@+id/radioEditMedium"
+                tools:checkedButton="@id/radioEditHigh">
+
+                <RadioButton
+                    android:id="@+id/radioEditLow"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_card"
+                    android:backgroundTint="@color/tm_success_light"
+                    android:buttonTint="#32805D"
+                    android:gravity="center_vertical"
+                    android:text="Basse"
+                    android:textColor="#32805D"
+                    android:textSize="12sp"/>
+
+                <RadioButton
+                    android:id="@+id/radioEditMedium"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_card"
+                    android:backgroundTint="@color/tm_warning_light"
+                    android:buttonTint="#A87525"
+                    android:gravity="center_vertical"
+                    android:text="Moyenne"
+                    android:textColor="#A87525"
+                    android:textSize="12sp"/>
+
+                <RadioButton
+                    android:id="@+id/radioEditHigh"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card"
+                    android:backgroundTint="@color/tm_danger_light"
+                    android:buttonTint="#B84545"
+                    android:gravity="center_vertical"
+                    android:text="Haute"
+                    android:textColor="#B84545"
+                    android:textSize="12sp"/>
+
+            </RadioGroup>
+
+            <Button
+                android:id="@+id/btnUpdateTask"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="26dp"
+                android:backgroundTint="@color/tm_primary"
+                android:text="Enregistrer les modifications"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:textSize="15sp"/>
+
+            <Button
+                android:id="@+id/btnCancelEdit"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/tm_secondary"
+                android:text="Annuler"
+                android:textAllCaps="false"
+                android:textColor="@color/tm_primary"
+                android:textSize="15sp"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="Votre organisation évolue avec vous."
+                android:textColor="@color/tm_text_secondary"
+                android:textSize="12sp"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

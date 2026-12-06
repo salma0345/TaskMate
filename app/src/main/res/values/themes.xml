@@ -1,0 +1,25 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Base.Theme.TaskMate"
+        parent="Theme.Material3.Light.NoActionBar">
+
+        <item name="colorPrimary">@color/tm_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/tm_secondary</item>
+        <item name="colorSecondary">@color/tm_primary_dark</item>
+        <item name="colorSecondaryContainer">@color/tm_secondary</item>
+        <item name="colorSurface">@color/tm_card</item>
+        <item name="colorOnSurface">@color/tm_text</item>
+        <item name="colorError">@color/tm_danger</item>
+        <item name="android:windowBackground">@color/tm_background</item>
+        <item name="android:statusBarColor">@color/tm_primary</item>
+        <item name="android:navigationBarColor">@color/tm_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:fontFamily">sans-serif</item>
+
+    </style>
+
+    <style name="Theme.TaskMate" parent="Base.Theme.TaskMate" />
+
+</resources>
