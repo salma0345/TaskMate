@@ -1,6 +1,11 @@
 package com.example.taskmate;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.sqlite.SQLiteDatabase;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
@@ -17,6 +22,7 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -36,14 +42,20 @@ public class MainActivity extends AppCompatActivity {
     TextView txtTotal, txtPending, txtCompleted, txtProgress;
     ProgressBar progressTasks;
 
+    private TaskDatabase database;
+
+    private PomodoroManager pomodoroManager;
+    private SmartAssistant smartAssistant;
+    private TaskNotificationManager notificationManager;
+
+    private static final int NOTIFICATION_PERMISSION = 200;
+
     public static final ArrayList<Task> tasks = new ArrayList<>();
 
     ArrayList<Task> filteredTasks = new ArrayList<>();
     ArrayList<String> taskNames = new ArrayList<>();
 
     ArrayAdapter<String> taskAdapter;
-
-    private static boolean initialized = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,6 +65,23 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
 
         setContentView(R.layout.activity_main);
+
+        database = new TaskDatabase(this);
+
+        initializeDatabase();
+
+        loadTasks();
+
+        pomodoroManager = new PomodoroManager(this);
+
+        smartAssistant = new SmartAssistant(
+                this,
+                tasks,
+                pomodoroManager
+        );
+
+        notificationManager =
+                new TaskNotificationManager(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -83,13 +112,6 @@ public class MainActivity extends AppCompatActivity {
         txtCompleted = findViewById(R.id.txtCompleted);
         txtProgress = findViewById(R.id.txtProgress);
         progressTasks = findViewById(R.id.progressTasks);
-
-        if (!initialized) {
-
-            addDemoTasks();
-
-            initialized = true;
-        }
 
         String[] filters = {
                 "Toutes les tâches",
@@ -173,6 +195,60 @@ public class MainActivity extends AppCompatActivity {
         filterTasks(0);
     }
 
+    // Initialisation des tâches de démonstration une seule fois
+
+    private void initializeDatabase() {
+
+        SharedPreferences preferences =
+                getSharedPreferences(
+                        "taskmate_settings",
+                        MODE_PRIVATE
+                );
+
+        boolean seeded = preferences.getBoolean(
+                "database_initialized",
+                false
+        );
+
+        if (!seeded) {
+
+            if (database.getAllTasks().isEmpty()) {
+
+                SQLiteDatabase db =
+                        database.getWritableDatabase();
+
+                db.beginTransaction();
+
+                try {
+
+                    addDemoTasks();
+
+                    db.setTransactionSuccessful();
+
+                } finally {
+
+                    db.endTransaction();
+                }
+            }
+
+            preferences.edit()
+                    .putBoolean(
+                            "database_initialized",
+                            true
+                    )
+                    .apply();
+        }
+    }
+
+    // Chargement des tâches depuis SQLite
+
+    private void loadTasks() {
+
+        tasks.clear();
+
+        tasks.addAll(database.getAllTasks());
+    }
+
     private void addDemoTasks() {
 
         SimpleDateFormat sdf = new SimpleDateFormat(
@@ -237,17 +313,16 @@ public class MainActivity extends AppCompatActivity {
         task4.setCompleted(true);
         task5.setCompleted(true);
 
-        tasks.add(task1);
-        tasks.add(task2);
-        tasks.add(task3);
-        tasks.add(task4);
-        tasks.add(task5);
+        database.addTask(task1);
+        database.addTask(task2);
+        database.addTask(task3);
+        database.addTask(task4);
+        database.addTask(task5);
     }
 
     private void filterTasks(int filterPosition) {
 
         filteredTasks.clear();
-
         taskNames.clear();
 
         for (Task task : tasks) {
@@ -264,7 +339,8 @@ public class MainActivity extends AppCompatActivity {
 
                 String priorityIcon;
 
-                if ("Haute".equalsIgnoreCase(task.getPriority())) {
+                if ("Haute".equalsIgnoreCase(
+                        task.getPriority())) {
 
                     priorityIcon = "🔴";
 
@@ -300,7 +376,6 @@ public class MainActivity extends AppCompatActivity {
     private void updateStatistics() {
 
         int total = tasks.size();
-
         int completed = 0;
 
         for (Task task : tasks) {
@@ -362,6 +437,11 @@ public class MainActivity extends AppCompatActivity {
                 tasks.indexOf(task)
         );
 
+        intent.putExtra(
+                "taskId",
+                task.getId()
+        );
+
         startActivity(intent);
     }
 
@@ -377,8 +457,15 @@ public class MainActivity extends AppCompatActivity {
                 tasks.indexOf(task)
         );
 
+        intent.putExtra(
+                "taskId",
+                task.getId()
+        );
+
         startActivity(intent);
     }
+
+    // Menu principal
 
     private void showOptionsMenu(View view) {
 
@@ -387,6 +474,14 @@ public class MainActivity extends AppCompatActivity {
         menu.getMenu().add("Mon planning");
 
         menu.getMenu().add("Nouvelle tâche");
+
+        menu.getMenu().add("Mode concentration");
+
+        menu.getMenu().add("Smart Assistant");
+
+        menu.getMenu().add("Notifications et rappels");
+
+        menu.getMenu().add("Rappels automatiques");
 
         menu.getMenu().add("À propos");
 
@@ -408,6 +503,32 @@ public class MainActivity extends AppCompatActivity {
 
                     return true;
 
+                case "Mode concentration":
+
+                    pomodoroManager.show();
+
+                    return true;
+
+                case "Smart Assistant":
+
+                    smartAssistant.show();
+
+                    return true;
+
+                case "Notifications et rappels":
+
+                    requestNotifications();
+
+                    return true;
+
+                case "Rappels automatiques":
+
+                    ReminderScheduler.showSettings(
+                            MainActivity.this
+                    );
+
+                    return true;
+
                 case "À propos":
 
                     showAbout();
@@ -422,6 +543,83 @@ public class MainActivity extends AppCompatActivity {
 
         menu.show();
     }
+
+    private void requestNotifications() {
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+        ) != PackageManager.PERMISSION_GRANTED) {
+
+            requestPermissions(
+                    new String[]{
+                            Manifest.permission.POST_NOTIFICATIONS
+                    },
+                    NOTIFICATION_PERMISSION
+            );
+
+        } else {
+
+            sendTaskNotification();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode,
+            String[] permissions,
+            int[] grantResults) {
+
+        super.onRequestPermissionsResult(
+                requestCode,
+                permissions,
+                grantResults
+        );
+
+        if (requestCode == NOTIFICATION_PERMISSION) {
+
+            if (grantResults.length > 0
+                    && grantResults[0]
+                    == PackageManager.PERMISSION_GRANTED) {
+
+                sendTaskNotification();
+
+            } else {
+
+                Toast.makeText(
+                        this,
+                        "Autorisez les notifications dans les paramètres.",
+                        Toast.LENGTH_LONG
+                ).show();
+            }
+        }
+    }
+
+    private void sendTaskNotification() {
+
+        boolean sent =
+                notificationManager.sendSummary(tasks);
+
+        if (sent) {
+
+            Toast.makeText(
+                    this,
+                    "Résumé de vos tâches envoyé",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+        } else {
+
+            Toast.makeText(
+                    this,
+                    "Les notifications sont désactivées.",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
+    // Menu contextuel des tâches
 
     private void showTaskMenu(View view, Task task) {
 
@@ -459,27 +657,13 @@ public class MainActivity extends AppCompatActivity {
 
                 case "Marquer comme terminée":
 
-                    task.setCompleted(true);
-
-                    filterTasks(
-                            spinnerFilter.getSelectedItemPosition()
-                    );
-
-                    Toast.makeText(
-                            this,
-                            "Bravo ! Tâche terminée",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                    changeTaskStatus(task, true);
 
                     return true;
 
                 case "Remettre en cours":
 
-                    task.setCompleted(false);
-
-                    filterTasks(
-                            spinnerFilter.getSelectedItemPosition()
-                    );
+                    changeTaskStatus(task, false);
 
                     return true;
 
@@ -498,6 +682,57 @@ public class MainActivity extends AppCompatActivity {
         menu.show();
     }
 
+    // Enregistrement du changement d'état dans SQLite
+
+    private void changeTaskStatus(
+            Task task,
+            boolean completed) {
+
+        boolean oldStatus = task.isCompleted();
+
+        task.setCompleted(completed);
+
+        try {
+
+            if (database.updateTask(task)) {
+
+                filterTasks(
+                        spinnerFilter.getSelectedItemPosition()
+                );
+
+                Toast.makeText(
+                        this,
+                        completed
+                                ? "Bravo ! Tâche terminée"
+                                : "Tâche remise en cours",
+                        Toast.LENGTH_SHORT
+                ).show();
+
+            } else {
+
+                task.setCompleted(oldStatus);
+
+                Toast.makeText(
+                        this,
+                        "Impossible de modifier la tâche",
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
+
+        } catch (Exception e) {
+
+            task.setCompleted(oldStatus);
+
+            Toast.makeText(
+                    this,
+                    "Erreur de sauvegarde",
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
+    }
+
+    // Suppression définitive dans SQLite
+
     private void confirmDelete(Task task) {
 
         new AlertDialog.Builder(this)
@@ -509,17 +744,39 @@ public class MainActivity extends AppCompatActivity {
                 .setPositiveButton(
                         "Supprimer", (dialog, which) -> {
 
-                            tasks.remove(task);
+                            try {
 
-                            filterTasks(
-                                    spinnerFilter.getSelectedItemPosition()
-                            );
+                                if (database.deleteTask(task.getId())) {
 
-                            Toast.makeText(
-                                    this,
-                                    "Tâche supprimée avec succès",
-                                    Toast.LENGTH_SHORT
-                            ).show();
+                                    tasks.remove(task);
+
+                                    filterTasks(
+                                            spinnerFilter.getSelectedItemPosition()
+                                    );
+
+                                    Toast.makeText(
+                                            this,
+                                            "Tâche supprimée avec succès",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+
+                                } else {
+
+                                    Toast.makeText(
+                                            this,
+                                            "Impossible de supprimer la tâche",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                }
+
+                            } catch (Exception e) {
+
+                                Toast.makeText(
+                                        this,
+                                        "Erreur de suppression",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
                         }
                 )
                 .setNegativeButton("Annuler", null)
@@ -531,13 +788,28 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("À propos de TaskMate")
                 .setMessage(
-                        "TaskMate — Version 1.0\n\n"
+                        "TaskMate — Student Task Planner\n\n"
+
                                 + "Votre assistant d'organisation étudiante.\n\n"
-                                + "Organisez vos tâches, planifiez votre "
-                                + "semaine et suivez votre progression.\n\n"
-                                + "Projet académique réalisé en équipe "
-                                + "par quatre étudiants ingénieurs.\n\n"
-                                + "Technologies : Java, XML et Android Studio."
+
+                                + "Fonctionnalités :\n"
+                                + "• Gestion des tâches\n"
+                                + "• Planning étudiant\n"
+                                + "• Suivi de progression\n"
+                                + "• Mode concentration Pomodoro\n"
+                                + "• Smart Assistant\n"
+                                + "• Notifications des tâches\n"
+                                + "• Rappels automatiques\n"
+                                + "• Stockage local SQLite\n\n"
+
+                                + "Équipe du projet :\n"
+                                + "• El Firdoussi Salma\n"
+                                + "• Chahrour Douae\n"
+                                + "• Bendahou Oumaima\n"
+                                + "• Ait Benlahcen Majdouline\n\n"
+
+                                + "Technologies : Java, XML, SQLite, "
+                                + "WorkManager et Android Studio."
                 )
                 .setPositiveButton("Fermer", null)
                 .show();
@@ -555,6 +827,8 @@ public class MainActivity extends AppCompatActivity {
             );
         }
     }
+
+    // Réception et enregistrement d'une nouvelle tâche
 
     @Override
     protected void onActivityResult(
@@ -581,17 +855,41 @@ public class MainActivity extends AppCompatActivity {
                     data.getStringExtra("priority")
             );
 
-            tasks.add(task);
+            try {
 
-            spinnerFilter.setSelection(0);
+                database.addTask(task);
 
-            filterTasks(0);
+                tasks.add(task);
 
-            Toast.makeText(
-                    this,
-                    "Tâche ajoutée avec succès",
-                    Toast.LENGTH_SHORT
-            ).show();
+                spinnerFilter.setSelection(0);
+
+                filterTasks(0);
+
+                Toast.makeText(
+                        this,
+                        "Tâche enregistrée dans SQLite",
+                        Toast.LENGTH_SHORT
+                ).show();
+
+            } catch (Exception e) {
+
+                Toast.makeText(
+                        this,
+                        "Erreur d'enregistrement",
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        if (database != null) {
+
+            database.close();
+        }
+
+        super.onDestroy();
     }
 }

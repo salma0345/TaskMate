@@ -6,6 +6,8 @@ public class Task implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    private long id = -1;
+
     private String title;
     private String description;
     private String subject;
@@ -24,6 +26,14 @@ public class Task implements Serializable {
         this.time = time;
         this.priority = priority;
         this.completed = false;
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
     }
 
     public String getTitle() {
@@ -80,10 +90,5 @@ public class Task implements Serializable {
 
     public void setCompleted(boolean completed) {
         this.completed = completed;
-    }
-
-    @Override
-    public String toString() {
-        return title;
     }
 }

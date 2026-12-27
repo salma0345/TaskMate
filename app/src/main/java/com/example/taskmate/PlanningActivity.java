@@ -36,6 +36,8 @@ public class PlanningActivity extends AppCompatActivity {
 
     TextView[] dayViews;
 
+    private TaskDatabase database;
+
     ArrayList<Task> dailyTasks = new ArrayList<>();
 
     ArrayList<String> taskNames = new ArrayList<>();
@@ -60,6 +62,8 @@ public class PlanningActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
 
         setContentView(R.layout.activity_planning);
+
+        database = new TaskDatabase(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -155,10 +159,14 @@ public class PlanningActivity extends AppCompatActivity {
             });
         }
 
+        // Ouverture du détail avec l'identifiant SQLite
+
         listViewPlanning.setOnItemClickListener(
                 (parent, view, position, id) -> {
 
-                    if (position >= dailyTasks.size()) {
+                    if (position < 0
+                            || position >= dailyTasks.size()) {
+
                         return;
                     }
 
@@ -170,8 +178,8 @@ public class PlanningActivity extends AppCompatActivity {
                     );
 
                     intent.putExtra(
-                            "taskIndex",
-                            MainActivity.tasks.indexOf(task)
+                            "taskId",
+                            task.getId()
                     );
 
                     startActivity(intent);
@@ -192,7 +200,15 @@ public class PlanningActivity extends AppCompatActivity {
         displayTasks(selectedPosition);
     }
 
+    // Récupération des tâches du jour depuis SQLite
+
     private void displayTasks(int selectedPosition) {
+
+        if (selectedPosition < 0
+                || selectedPosition >= days.length) {
+
+            return;
+        }
 
         dailyTasks.clear();
 
@@ -219,7 +235,11 @@ public class PlanningActivity extends AppCompatActivity {
                 selectedDate.getTime()
         );
 
-        for (Task task : MainActivity.tasks) {
+        // Lecture directe de la base de données
+
+        ArrayList<Task> allTasks = database.getAllTasks();
+
+        for (Task task : allTasks) {
 
             try {
 
@@ -235,10 +255,15 @@ public class PlanningActivity extends AppCompatActivity {
             }
         }
 
+        // Classement chronologique des tâches
+
         Collections.sort(
                 dailyTasks,
                 (task1, task2) ->
-                        task1.getTime().compareTo(task2.getTime())
+                        Integer.compare(
+                                getTimeInMinutes(task1.getTime()),
+                                getTimeInMinutes(task2.getTime())
+                        )
         );
 
         int remaining = 0;
@@ -256,7 +281,8 @@ public class PlanningActivity extends AppCompatActivity {
 
             String priorityIcon;
 
-            if ("Haute".equalsIgnoreCase(task.getPriority())) {
+            if ("Haute".equalsIgnoreCase(
+                    task.getPriority())) {
 
                 priorityIcon = "🔴";
 
@@ -307,6 +333,30 @@ public class PlanningActivity extends AppCompatActivity {
         taskAdapter.notifyDataSetChanged();
     }
 
+    private int getTimeInMinutes(String time) {
+
+        try {
+
+            String[] parts = time.split(":");
+
+            int hours = Integer.parseInt(parts[0]);
+
+            int minutes = Integer.parseInt(parts[1]);
+
+            if (hours >= 0 && hours < 24
+                    && minutes >= 0 && minutes < 60) {
+
+                return hours * 60 + minutes;
+            }
+
+        } catch (Exception ignored) {
+        }
+
+        return Integer.MAX_VALUE;
+    }
+
+    // Mise en évidence du jour sélectionné
+
     private void highlightDay(int selectedPosition) {
 
         for (int i = 0; i < dayViews.length; i++) {
@@ -345,5 +395,16 @@ public class PlanningActivity extends AppCompatActivity {
                     spinnerDay.getSelectedItemPosition()
             );
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        if (database != null) {
+
+            database.close();
+        }
+
+        super.onDestroy();
     }
 }

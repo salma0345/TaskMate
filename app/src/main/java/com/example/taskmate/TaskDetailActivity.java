@@ -26,8 +26,13 @@ public class TaskDetailActivity extends AppCompatActivity {
 
     Button btnEditTask, btnDeleteTask;
 
-    int taskIndex;
-    Task task;
+    private TaskDatabase database;
+
+    private long taskId = -1;
+
+    private Task task;
+
+    private boolean displaying = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,6 +42,8 @@ public class TaskDetailActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
 
         setContentView(R.layout.activity_task_detail);
+
+        database = new TaskDatabase(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -67,14 +74,30 @@ public class TaskDetailActivity extends AppCompatActivity {
         checkCompleted = findViewById(R.id.checkCompleted);
 
         btnEditTask = findViewById(R.id.btnEditTask);
+
         btnDeleteTask = findViewById(R.id.btnDeleteTask);
 
-        taskIndex = getIntent().getIntExtra(
-                "taskIndex", -1
-        );
+        taskId = getIntent().getLongExtra("taskId", -1);
 
-        if (taskIndex < 0
-                || taskIndex >= MainActivity.tasks.size()) {
+        // Compatibilité avec la navigation du planning
+
+        if (taskId == -1) {
+
+            int taskIndex = getIntent().getIntExtra(
+                    "taskIndex", -1
+            );
+
+            if (taskIndex >= 0
+                    && taskIndex < MainActivity.tasks.size()) {
+
+                taskId = MainActivity.tasks
+                        .get(taskIndex).getId();
+            }
+        }
+
+        task = findTask();
+
+        if (task == null) {
 
             Toast.makeText(
                     this,
@@ -86,24 +109,61 @@ public class TaskDetailActivity extends AppCompatActivity {
             return;
         }
 
-        task = MainActivity.tasks.get(taskIndex);
-
         displayTask();
 
         checkCompleted.setOnCheckedChangeListener(
                 (buttonView, isChecked) -> {
 
+                    if (displaying || task == null) {
+
+                        return;
+                    }
+
+                    boolean oldStatus = task.isCompleted();
+
                     task.setCompleted(isChecked);
 
-                    updateStatus();
+                    try {
 
-                    Toast.makeText(
-                            this,
-                            isChecked
-                                    ? "Bravo ! Tâche terminée"
-                                    : "Tâche remise en cours",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                        if (database.updateTask(task)) {
+
+                            refreshMainTasks();
+
+                            updateStatus();
+
+                            Toast.makeText(
+                                    this,
+                                    isChecked
+                                            ? "Bravo ! Tâche terminée"
+                                            : "Tâche remise en cours",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+
+                        } else {
+
+                            task.setCompleted(oldStatus);
+
+                            displayTask();
+
+                            Toast.makeText(
+                                    this,
+                                    "Impossible de modifier la tâche",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                        }
+
+                    } catch (Exception e) {
+
+                        task.setCompleted(oldStatus);
+
+                        displayTask();
+
+                        Toast.makeText(
+                                this,
+                                "Erreur de sauvegarde",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
                 }
         );
 
@@ -114,7 +174,7 @@ public class TaskDetailActivity extends AppCompatActivity {
                     EditTaskActivity.class
             );
 
-            intent.putExtra("taskIndex", taskIndex);
+            intent.putExtra("taskId", taskId);
 
             startActivity(intent);
         });
@@ -124,7 +184,33 @@ public class TaskDetailActivity extends AppCompatActivity {
         );
     }
 
+    // Recherche par identifiant SQLite
+
+    private Task findTask() {
+
+        for (Task item : database.getAllTasks()) {
+
+            if (item.getId() == taskId) {
+
+                return item;
+            }
+        }
+
+        return null;
+    }
+
+    private void refreshMainTasks() {
+
+        MainActivity.tasks.clear();
+
+        MainActivity.tasks.addAll(
+                database.getAllTasks()
+        );
+    }
+
     private void displayTask() {
+
+        displaying = true;
 
         txtTaskTitle.setText(task.getTitle());
         txtTaskSubject.setText(task.getSubject());
@@ -154,6 +240,8 @@ public class TaskDetailActivity extends AppCompatActivity {
         updatePriority();
 
         updateStatus();
+
+        displaying = false;
     }
 
     private void updatePriority() {
@@ -240,15 +328,37 @@ public class TaskDetailActivity extends AppCompatActivity {
                 .setPositiveButton(
                         "Supprimer", (dialog, which) -> {
 
-                            MainActivity.tasks.remove(task);
+                            try {
 
-                            Toast.makeText(
-                                    this,
-                                    "Tâche supprimée avec succès",
-                                    Toast.LENGTH_SHORT
-                            ).show();
+                                if (database.deleteTask(taskId)) {
 
-                            finish();
+                                    refreshMainTasks();
+
+                                    Toast.makeText(
+                                            this,
+                                            "Tâche supprimée avec succès",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+
+                                    finish();
+
+                                } else {
+
+                                    Toast.makeText(
+                                            this,
+                                            "Impossible de supprimer la tâche",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                }
+
+                            } catch (Exception e) {
+
+                                Toast.makeText(
+                                        this,
+                                        "Erreur de suppression",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
                         }
                 )
                 .setNegativeButton("Annuler", null)
@@ -260,9 +370,11 @@ public class TaskDetailActivity extends AppCompatActivity {
 
         super.onResume();
 
-        if (task != null) {
+        if (database != null && taskId != -1) {
 
-            if (MainActivity.tasks.contains(task)) {
+            task = findTask();
+
+            if (task != null) {
 
                 displayTask();
 
@@ -271,5 +383,16 @@ public class TaskDetailActivity extends AppCompatActivity {
                 finish();
             }
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        if (database != null) {
+
+            database.close();
+        }
+
+        super.onDestroy();
     }
 }

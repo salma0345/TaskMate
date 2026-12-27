@@ -16,6 +16,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Locale;
 
@@ -33,8 +34,11 @@ public class EditTaskActivity extends AppCompatActivity {
     String selectedDate = "";
     String selectedTime = "";
 
-    int taskIndex;
-    Task task;
+    private TaskDatabase database;
+
+    private long taskId = -1;
+
+    private Task task;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +48,8 @@ public class EditTaskActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
 
         setContentView(R.layout.activity_edit_task);
+
+        database = new TaskDatabase(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -85,12 +91,25 @@ public class EditTaskActivity extends AppCompatActivity {
                 R.id.radioGroupEditPriority
         );
 
-        taskIndex = getIntent().getIntExtra(
-                "taskIndex", -1
-        );
+        taskId = getIntent().getLongExtra("taskId", -1);
 
-        if (taskIndex < 0
-                || taskIndex >= MainActivity.tasks.size()) {
+        if (taskId == -1) {
+
+            int taskIndex = getIntent().getIntExtra(
+                    "taskIndex", -1
+            );
+
+            if (taskIndex >= 0
+                    && taskIndex < MainActivity.tasks.size()) {
+
+                taskId = MainActivity.tasks
+                        .get(taskIndex).getId();
+            }
+        }
+
+        task = findTask();
+
+        if (task == null) {
 
             Toast.makeText(
                     this,
@@ -99,15 +118,26 @@ public class EditTaskActivity extends AppCompatActivity {
             ).show();
 
             finish();
+
             return;
         }
 
-        task = MainActivity.tasks.get(taskIndex);
+        ArrayList<String> subjects = new ArrayList<>();
+
+        for (String subject : AddTaskActivity.SUBJECTS) {
+
+            subjects.add(subject);
+        }
+
+        if (!subjects.contains(task.getSubject())) {
+
+            subjects.add(task.getSubject());
+        }
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_item,
-                AddTaskActivity.SUBJECTS
+                subjects
         );
 
         adapter.setDropDownViewResource(
@@ -129,6 +159,7 @@ public class EditTaskActivity extends AppCompatActivity {
             );
 
             btnEditDate.setText(selectedDate);
+
             btnEditTime.setText(selectedTime);
         }
 
@@ -139,6 +170,19 @@ public class EditTaskActivity extends AppCompatActivity {
         btnUpdateTask.setOnClickListener(v -> updateTask());
 
         btnCancelEdit.setOnClickListener(v -> finish());
+    }
+
+    private Task findTask() {
+
+        for (Task item : database.getAllTasks()) {
+
+            if (item.getId() == taskId) {
+
+                return item;
+            }
+        }
+
+        return null;
     }
 
     private void displayTask(ArrayAdapter<String> adapter) {
@@ -157,9 +201,11 @@ public class EditTaskActivity extends AppCompatActivity {
         }
 
         selectedDate = task.getDate();
+
         selectedTime = task.getTime();
 
         btnEditDate.setText(selectedDate);
+
         btnEditTime.setText(selectedTime);
 
         if ("Haute".equalsIgnoreCase(task.getPriority())) {
@@ -168,7 +214,8 @@ public class EditTaskActivity extends AppCompatActivity {
                     R.id.radioEditHigh
             );
 
-        } else if ("Basse".equalsIgnoreCase(task.getPriority())) {
+        } else if ("Basse".equalsIgnoreCase(
+                task.getPriority())) {
 
             radioGroupEditPriority.check(
                     R.id.radioEditLow
@@ -283,7 +330,9 @@ public class EditTaskActivity extends AppCompatActivity {
             return;
         }
 
-        if (selectedDate.isEmpty()
+        if (selectedDate == null
+                || selectedTime == null
+                || selectedDate.isEmpty()
                 || selectedTime.isEmpty()) {
 
             Toast.makeText(
@@ -309,25 +358,58 @@ public class EditTaskActivity extends AppCompatActivity {
             priority = "Haute";
         }
 
-        task.setTitle(title);
+        // Création de la version modifiée
 
-        task.setDescription(description);
+        Task updatedTask = new Task(
+                title,
+                description,
+                subject,
+                selectedDate,
+                selectedTime,
+                priority
+        );
 
-        task.setSubject(subject);
+        updatedTask.setId(taskId);
 
-        task.setDate(selectedDate);
+        updatedTask.setCompleted(task.isCompleted());
 
-        task.setTime(selectedTime);
+        // Enregistrement dans SQLite
 
-        task.setPriority(priority);
+        try {
 
-        Toast.makeText(
-                this,
-                "Tâche modifiée avec succès",
-                Toast.LENGTH_SHORT
-        ).show();
+            if (database.updateTask(updatedTask)) {
 
-        finish();
+                MainActivity.tasks.clear();
+
+                MainActivity.tasks.addAll(
+                        database.getAllTasks()
+                );
+
+                Toast.makeText(
+                        this,
+                        "Modifications enregistrées dans SQLite",
+                        Toast.LENGTH_SHORT
+                ).show();
+
+                finish();
+
+            } else {
+
+                Toast.makeText(
+                        this,
+                        "Impossible de modifier la tâche",
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
+
+        } catch (Exception e) {
+
+            Toast.makeText(
+                    this,
+                    "Erreur de sauvegarde",
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
     }
 
     @Override
@@ -338,5 +420,16 @@ public class EditTaskActivity extends AppCompatActivity {
         outState.putString("selectedTime", selectedTime);
 
         super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        if (database != null) {
+
+            database.close();
+        }
+
+        super.onDestroy();
     }
 }
