@@ -4,18 +4,18 @@
 
 ## Présentation du projet
 
-TaskMate est une application mobile Android destinée aux étudiants
-souhaitant organiser leurs tâches académiques, gérer leurs priorités,
-planifier leurs révisions et suivre leur progression.
+TaskMate est une application mobile Android conçue pour aider
+les étudiants à organiser leurs tâches académiques, gérer leurs
+priorités, planifier leurs révisions et suivre leur progression.
 
-L'application propose une interface moderne et intuitive ainsi que
-des outils d'organisation, de concentration et de recommandation
-personnalisée.
+L'application combine une interface moderne et intuitive avec
+des outils de gestion des tâches, de concentration et de
+recommandation personnalisée.
 
 ## Équipe du projet
 
-Projet académique réalisé à l'EMSI Marrakech
-— 4ème année IIR, année universitaire 2026-2027.
+EMSI Marrakech — 4ème année IIR
+Année universitaire 2026-2027
 
 - El Firdoussi Salma
 - Chahrour Douae
@@ -37,29 +37,34 @@ académiques dans une application unique.
 
 - Faciliter l'organisation des tâches étudiantes.
 - Améliorer la gestion du temps et des priorités.
-- Réduire les oublis grâce aux notifications.
+- Suivre la progression des tâches académiques.
 - Favoriser la concentration pendant les révisions.
-- Proposer un programme de travail personnalisé.
+- Proposer des programmes de travail personnalisés.
+- Réduire les oublis grâce aux rappels automatiques.
 
 ## Fonctionnalités principales
 
 ### 1. Gestion des tâches
 
 - Ajouter une nouvelle tâche.
-- Consulter les informations d'une tâche.
+- Consulter les détails d'une tâche.
 - Modifier une tâche existante.
-- Supprimer une tâche.
+- Supprimer une tâche avec confirmation.
 - Marquer une tâche comme terminée.
+- Définir une matière, une priorité et une échéance.
 - Filtrer les tâches selon leur état.
-- Définir une priorité et une échéance.
 
 ### 2. Tableau de bord
+
+Le tableau de bord permet de suivre l'avancement des tâches :
 
 - Nombre total de tâches.
 - Nombre de tâches en cours.
 - Nombre de tâches terminées.
 - Pourcentage de progression.
 - Barre de progression dynamique.
+
+Les statistiques sont actualisées après chaque modification.
 
 ### 3. Planning étudiant
 
@@ -70,18 +75,23 @@ académiques dans une application unique.
 
 ### 4. Mode concentration — Pomodoro
 
+Le mode concentration repose sur la méthode Pomodoro,
+qui consiste à alterner des sessions de travail et des pauses.
+
 - Sessions de concentration de 25 minutes.
 - Pauses de 5 minutes.
-- Démarrage, pause et réinitialisation du minuteur.
+- Démarrage et mise en pause du minuteur.
+- Réinitialisation du minuteur.
 - Compteur de sessions terminées.
+- Sauvegarde du compteur avec SharedPreferences.
 
 ### 5. TaskMate Smart Assistant
 
-Un assistant intelligent basé sur un algorithme
-de recommandation par règles.
+Le Smart Assistant est un système intelligent de recommandation
+basé sur un algorithme à règles.
 
-Il analyse les tâches non terminées en fonction
-de leurs priorités et de leurs échéances.
+Il analyse les tâches non terminées en tenant compte de
+leurs priorités et de leurs échéances.
 
 Il permet de :
 
@@ -95,22 +105,30 @@ Il permet de :
 L'assistant fonctionne localement, sans API d'intelligence
 artificielle externe ni connexion Internet obligatoire.
 
-### 6. Notifications et rappels
+### 6. Rappels automatiques
 
-- Résumé des tâches.
-- Rappels des tâches de la journée.
-- Notifications des échéances proches.
+TaskMate intègre un système de rappels automatiques
+permettant d'accompagner l'étudiant dans son organisation.
+
+- Rappel des tâches de la journée.
+- Rappel des échéances proches.
 - Détection des tâches en retard.
-- Activation et désactivation des rappels automatiques.
+- Activation et désactivation des rappels.
+- Vérification périodique en arrière-plan.
 
-Les vérifications automatiques sont programmées avec WorkManager.
-Le moment exact de leur exécution dépend du système Android.
+Cette fonctionnalité utilise WorkManager pour programmer
+des vérifications périodiques des tâches enregistrées dans SQLite.
+
+Les rappels sont transmis sous forme de notifications Android.
+
+L'intervalle de vérification est configuré à 15 minutes.
+L'heure réelle d'exécution dépend du système Android.
 
 ### 7. Base de données SQLite
 
 Les tâches sont enregistrées dans une base de données locale
-afin de conserver les informations après la fermeture de
-l'application.
+afin de conserver les informations après la fermeture
+de l'application.
 
 Les quatre opérations CRUD sont implémentées :
 
@@ -139,13 +157,12 @@ L'application comporte exactement cinq Activities.
 | TaskDatabase | Gestion de la base SQLite |
 | PomodoroManager | Gestion du minuteur Pomodoro |
 | SmartAssistant | Algorithme de recommandation |
-| TaskNotificationManager | Gestion des notifications |
 | ReminderWorker | Analyse des tâches en arrière-plan |
 | ReminderScheduler | Planification des rappels automatiques |
 
 ## Modèle de données
 
-La base de données contient une table `tasks`.
+La base de données locale contient une table `tasks`.
 
 | Attribut | Type |
 |---|---|
@@ -168,8 +185,9 @@ La base de données contient une table `tasks`.
 | SQLite | Base de données locale |
 | SQLiteOpenHelper | Gestion de la base de données |
 | SharedPreferences | Sauvegarde des paramètres |
-| WorkManager | Exécution des rappels en arrière-plan |
-| NotificationManager | Notifications Android |
+| WorkManager | Rappels automatiques en arrière-plan |
+| NotificationManager | Affichage des rappels Android |
+| Intent | Navigation et échange de données entre Activities |
 | Gradle | Compilation et gestion des dépendances |
 | Git et GitHub | Gestion des versions du projet |
 
@@ -177,7 +195,7 @@ La base de données contient une table `tasks`.
 
 ### Installation depuis le fichier APK
 
-Télécharger le fichier APK disponible dans le dossier `apk`.
+Le fichier APK est disponible dans le dossier `apk`.
 
 [ Télécharger TaskMate APK ](apk/app-debug.apk)
 
@@ -213,10 +231,11 @@ TaskMate constitue une solution mobile d'organisation
 et de productivité adaptée aux besoins des étudiants.
 
 Ce projet permet de mettre en pratique le développement
-Android, la gestion des interfaces, la navigation entre
-Activities, la persistance des données avec SQLite,
-les notifications et les traitements en arrière-plan.
+Android, la conception des interfaces graphiques, la
+navigation entre Activities, les opérations CRUD,
+la persistance des données avec SQLite, les algorithmes
+de recommandation et les traitements en arrière-plan.
 
 ---
 
-EMSI Marrakech — Année universitaire 2026-2027.
+EMSI Marrakech — 2026-2027.

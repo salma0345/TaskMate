@@ -1,11 +1,8 @@
 package com.example.taskmate;
 
-import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.database.sqlite.SQLiteDatabase;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
@@ -22,7 +19,6 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -43,12 +39,8 @@ public class MainActivity extends AppCompatActivity {
     ProgressBar progressTasks;
 
     private TaskDatabase database;
-
     private PomodoroManager pomodoroManager;
     private SmartAssistant smartAssistant;
-    private TaskNotificationManager notificationManager;
-
-    private static final int NOTIFICATION_PERMISSION = 200;
 
     public static final ArrayList<Task> tasks = new ArrayList<>();
 
@@ -63,13 +55,11 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         EdgeToEdge.enable(this);
-
         setContentView(R.layout.activity_main);
 
         database = new TaskDatabase(this);
 
         initializeDatabase();
-
         loadTasks();
 
         pomodoroManager = new PomodoroManager(this);
@@ -79,9 +69,6 @@ public class MainActivity extends AppCompatActivity {
                 tasks,
                 pomodoroManager
         );
-
-        notificationManager =
-                new TaskNotificationManager(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -172,7 +159,6 @@ public class MainActivity extends AppCompatActivity {
                     if (position < filteredTasks.size()) {
 
                         Task task = filteredTasks.get(position);
-
                         openTaskDetails(task);
                     }
                 }
@@ -184,7 +170,6 @@ public class MainActivity extends AppCompatActivity {
                     if (position < filteredTasks.size()) {
 
                         Task task = filteredTasks.get(position);
-
                         showTaskMenu(view, task);
                     }
 
@@ -195,7 +180,7 @@ public class MainActivity extends AppCompatActivity {
         filterTasks(0);
     }
 
-    // Initialisation des tâches de démonstration une seule fois
+    // Initialisation de la base SQLite
 
     private void initializeDatabase() {
 
@@ -222,7 +207,6 @@ public class MainActivity extends AppCompatActivity {
                 try {
 
                     addDemoTasks();
-
                     db.setTransactionSuccessful();
 
                 } finally {
@@ -240,12 +224,9 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // Chargement des tâches depuis SQLite
-
     private void loadTasks() {
 
         tasks.clear();
-
         tasks.addAll(database.getAllTasks());
     }
 
@@ -320,6 +301,8 @@ public class MainActivity extends AppCompatActivity {
         database.addTask(task5);
     }
 
+    // Filtrage des tâches
+
     private void filterTasks(int filterPosition) {
 
         filteredTasks.clear();
@@ -373,6 +356,8 @@ public class MainActivity extends AppCompatActivity {
         updateStatistics();
     }
 
+    // Mise à jour du tableau de bord
+
     private void updateStatistics() {
 
         int total = tasks.size();
@@ -381,7 +366,6 @@ public class MainActivity extends AppCompatActivity {
         for (Task task : tasks) {
 
             if (task.isCompleted()) {
-
                 completed++;
             }
         }
@@ -393,9 +377,7 @@ public class MainActivity extends AppCompatActivity {
                 : (int) ((completed * 100.0) / total);
 
         txtTotal.setText(String.valueOf(total));
-
         txtPending.setText(String.valueOf(pending));
-
         txtCompleted.setText(String.valueOf(completed));
 
         progressTasks.setProgress(progress);
@@ -404,6 +386,8 @@ public class MainActivity extends AppCompatActivity {
                 progress + " % des tâches terminées"
         );
     }
+
+    // Navigation entre les Activities
 
     private void openAddTask() {
 
@@ -479,8 +463,6 @@ public class MainActivity extends AppCompatActivity {
 
         menu.getMenu().add("Smart Assistant");
 
-        menu.getMenu().add("Notifications et rappels");
-
         menu.getMenu().add("Rappels automatiques");
 
         menu.getMenu().add("À propos");
@@ -492,33 +474,19 @@ public class MainActivity extends AppCompatActivity {
             switch (option) {
 
                 case "Mon planning":
-
                     openPlanning();
-
                     return true;
 
                 case "Nouvelle tâche":
-
                     openAddTask();
-
                     return true;
 
                 case "Mode concentration":
-
                     pomodoroManager.show();
-
                     return true;
 
                 case "Smart Assistant":
-
                     smartAssistant.show();
-
-                    return true;
-
-                case "Notifications et rappels":
-
-                    requestNotifications();
-
                     return true;
 
                 case "Rappels automatiques":
@@ -530,93 +498,15 @@ public class MainActivity extends AppCompatActivity {
                     return true;
 
                 case "À propos":
-
                     showAbout();
-
                     return true;
 
                 default:
-
                     return false;
             }
         });
 
         menu.show();
-    }
-
-    private void requestNotifications() {
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-        ) != PackageManager.PERMISSION_GRANTED) {
-
-            requestPermissions(
-                    new String[]{
-                            Manifest.permission.POST_NOTIFICATIONS
-                    },
-                    NOTIFICATION_PERMISSION
-            );
-
-        } else {
-
-            sendTaskNotification();
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(
-            int requestCode,
-            String[] permissions,
-            int[] grantResults) {
-
-        super.onRequestPermissionsResult(
-                requestCode,
-                permissions,
-                grantResults
-        );
-
-        if (requestCode == NOTIFICATION_PERMISSION) {
-
-            if (grantResults.length > 0
-                    && grantResults[0]
-                    == PackageManager.PERMISSION_GRANTED) {
-
-                sendTaskNotification();
-
-            } else {
-
-                Toast.makeText(
-                        this,
-                        "Autorisez les notifications dans les paramètres.",
-                        Toast.LENGTH_LONG
-                ).show();
-            }
-        }
-    }
-
-    private void sendTaskNotification() {
-
-        boolean sent =
-                notificationManager.sendSummary(tasks);
-
-        if (sent) {
-
-            Toast.makeText(
-                    this,
-                    "Résumé de vos tâches envoyé",
-                    Toast.LENGTH_SHORT
-            ).show();
-
-        } else {
-
-            Toast.makeText(
-                    this,
-                    "Les notifications sont désactivées.",
-                    Toast.LENGTH_LONG
-            ).show();
-        }
     }
 
     // Menu contextuel des tâches
@@ -644,37 +534,26 @@ public class MainActivity extends AppCompatActivity {
             switch (option) {
 
                 case "Consulter":
-
                     openTaskDetails(task);
-
                     return true;
 
                 case "Modifier":
-
                     openEditTask(task);
-
                     return true;
 
                 case "Marquer comme terminée":
-
                     changeTaskStatus(task, true);
-
                     return true;
 
                 case "Remettre en cours":
-
                     changeTaskStatus(task, false);
-
                     return true;
 
                 case "Supprimer":
-
                     confirmDelete(task);
-
                     return true;
 
                 default:
-
                     return false;
             }
         });
@@ -682,7 +561,7 @@ public class MainActivity extends AppCompatActivity {
         menu.show();
     }
 
-    // Enregistrement du changement d'état dans SQLite
+    // Modification de l'état d'une tâche
 
     private void changeTaskStatus(
             Task task,
@@ -738,8 +617,7 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("Supprimer la tâche")
                 .setMessage(
-                        "Voulez-vous vraiment supprimer "
-                                + "cette tâche ?"
+                        "Voulez-vous vraiment supprimer cette tâche ?"
                 )
                 .setPositiveButton(
                         "Supprimer", (dialog, which) -> {
@@ -798,7 +676,6 @@ public class MainActivity extends AppCompatActivity {
                                 + "• Suivi de progression\n"
                                 + "• Mode concentration Pomodoro\n"
                                 + "• Smart Assistant\n"
-                                + "• Notifications des tâches\n"
                                 + "• Rappels automatiques\n"
                                 + "• Stockage local SQLite\n\n"
 
@@ -886,7 +763,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
 
         if (database != null) {
-
             database.close();
         }
 
